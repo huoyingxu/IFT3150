@@ -60,3 +60,29 @@ assert.ok(walk(board).some(n=>n.attrs['aria-label']==='Pick candidate 1'));pick(
 const saved=JSON.stringify(uiNode.arcConfig);picker.open(uiNode.id,'constraint',null,'constraint');
 walk(host).find(n=>n.textContent==='Cancel picking').onclick();assert.equal(JSON.stringify(uiNode.arcConfig),saved);
 console.log('Passed right-panel preset selection, three canvas picks, candidate confirmation and cancellation.');
+
+const tangentLine={type:'tangentLine',a:P(-2,0),b:P(2,0)};
+const verticalCenterLine={type:'centerLine',a:P(0,-2),b:P(0,2)};
+const fixedRadius={type:'radius',value:1};
+sols=solve([tangentLine,verticalCenterLine,fixedRadius]);
+assert.equal(sols.length,2);
+assert.deepEqual(Array.from(sols,s=>Math.round(s.center.y)).sort(),[-1,1]);
+for(const s of sols){
+ assert.ok(Math.abs(s.center.x)<1e-8);
+ assert.ok(Math.abs(Math.abs(s.center.y)-s.radius)<1e-8);
+ assert.ok(Math.abs(s.radius-1)<1e-8);
+}
+assert.throws(()=>solve([{...tangentLine,b:tangentLine.a},verticalCenterLine,fixedRadius]),/tangent line needs two distinct points/);
+picker.open(uiNode.id,'constraint',null,'constraint');
+for(const [index,type] of [[1,'tangentLine'],[2,'tangentLine'],[3,'radius']]){
+ const input=walk(host).find(n=>n.attrs['aria-label']==='Canvas constraint '+index);
+ assert.ok(input.children.some(option=>option.value===type));
+ input.value=type;input.onchange();
+}
+walk(host).find(n=>n.textContent==='Next: pick on canvas').onclick();
+for(const index of [1,2,2,3])pick('Pick Circle 1 / Circle 1 axis point '+index);
+assert.equal(uiState.evaluation.candidates.get(uiNode.id)?.length,4);
+assert.ok(c.getNodeDependencies(uiNode).includes(outer.id));
+pick('Pick candidate 1');
+assert.ok(uiState.evaluation.results.has(uiNode.id));
+console.log('Passed tangent lines, both sides, coincident point validation, canvas picks and dependencies.');

@@ -46,7 +46,7 @@ function createArcPicker(state,onChange,editor) {
             state.freeEditor?.close();state.arcEditing=false;state.tangentToolId=null;
             const toggle=document.getElementById('render-image');
             if(toggle?.checked){toggle.checked=false;toggle.dispatchEvent(new Event('change'));}
-            pending={nodeId,slot,setter,wizard,step:0,original:structuredClone(state.nodes.find(n=>n.id===nodeId).arcConfig)};if(wizard==='constraint'&&pending.original.constraints)pending.tasks=pending.original.constraints.flatMap((q,index)=>q.type==='radius'?[]:q.type==='centerLine'?[{index,field:'a',type:'point'},{index,field:'b',type:'point'}]:[{index,field:q.type==='point'?'point':'circle',type:q.type}]);if(pending.tasks)pending.step=-1;state.arcPicking=true;onChange();
+            pending={nodeId,slot,setter,wizard,step:0,original:structuredClone(state.nodes.find(n=>n.id===nodeId).arcConfig)};if(wizard==='constraint'&&pending.original.constraints)pending.tasks=pending.original.constraints.flatMap((q,index)=>q.type==='radius'?[]:(q.type==='centerLine'||q.type==='tangentLine')?[{index,field:'a',type:'point'},{index,field:'b',type:'point'}]:[{index,field:q.type==='point'?'point':'circle',type:q.type}]);if(pending.tasks)pending.step=-1;state.arcPicking=true;onChange();
         },
         close(commit=false){
             if(pending?.wizard&&!commit){const node=state.nodes.find(n=>n.id===pending.nodeId);if(node)node.arcConfig=pending.original;}
@@ -72,14 +72,14 @@ function createArcPicker(state,onChange,editor) {
                     const row=document.createElement('div');row.className='constraint-setup-row';
                     const badge=document.createElement('span');badge.className='constraint-number';badge.textContent=String(i+1);row.append(badge);
                     const select=document.createElement('select');select.setAttribute('aria-label','Canvas constraint '+(i+1));
-                    for(const [value,label]of [['tangent','Tangent to circle'],['point','Through point'],['centerCircle','Center on circle'],['centerLine','Center on line (two points)'],['radius','Fixed radius']])select.add(new Option(label,value));select.value=q.type;
+                    for(const [value,label]of [['tangent','Tangent to circle'],['tangentLine','Tangent to line'],['point','Through point'],['centerCircle','Center on circle'],['centerLine','Center on line (two points)'],['radius','Fixed radius']])select.add(new Option(label,value));select.value=q.type;
                     select.onchange=()=>{node.arcConfig.constraints[i]={type:select.value,mode:'external',value:60};node.arcConfig.solution=null;onChange();editor.render();};row.append(select);
                     if(q.type==='tangent'){const mode=document.createElement('select');mode.setAttribute('aria-label','Canvas tangency '+(i+1));mode.add(new Option('External','external'));mode.add(new Option('Internal','internal'));mode.value=q.mode||'external';mode.onchange=()=>{q.mode=mode.value;node.arcConfig.solution=null;onChange();editor.render();};row.append(mode);}
                     if(q.type==='radius'){const input=document.createElement('input');input.type='number';input.min='0';input.step='any';input.value=q.value;input.setAttribute('aria-label','Canvas radius '+(i+1));input.onchange=()=>{q.value=input.valueAsNumber;node.arcConfig.solution=null;onChange();editor.render();};row.append(input);}
                     panel.append(row);
                 });
                 const actions=document.createElement('div');actions.className='constraint-setup-actions';panel.append(actions);
-                const start=document.createElement('button');start.className='constraint-primary';start.textContent='Next: pick on canvas';start.onclick=()=>{pending.tasks=node.arcConfig.constraints.flatMap((q,index)=>q.type==='radius'?[]:q.type==='centerLine'?[{index,field:'a',type:'point'},{index,field:'b',type:'point'}]:[{index,field:q.type==='point'?'point':'circle',type:q.type}]);pending.step=0;onChange();};actions.append(start);
+                const start=document.createElement('button');start.className='constraint-primary';start.textContent='Next: pick on canvas';start.onclick=()=>{pending.tasks=node.arcConfig.constraints.flatMap((q,index)=>q.type==='radius'?[]:(q.type==='centerLine'||q.type==='tangentLine')?[{index,field:'a',type:'point'},{index,field:'b',type:'point'}]:[{index,field:q.type==='point'?'point':'circle',type:q.type}]);pending.step=0;onChange();};actions.append(start);
                 const cancel=document.createElement('button');cancel.textContent='Cancel picking';cancel.onclick=()=>{api.close();onChange();editor.render();};actions.append(cancel);return;
             }
             const message=document.createElement('span');

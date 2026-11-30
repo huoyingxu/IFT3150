@@ -77,7 +77,7 @@ function renderArcNodeFields(node, state, onChange, rebuild) {
             });
             config.constraints.forEach((q,i)=>{
                 const box=section('Constraint '+(i+1));root.append(box);
-                menu(box,'Type '+(i+1),q.type,[['tangent','Tangent to circle'],['point','Through point'],['centerCircle','Center on circle'],['centerLine','Center on line (two points)'],['radius','Radius']],type=>{config.constraints[i]={type,mode:'external',value:60};config.solution=null;});
+                menu(box,'Type '+(i+1),q.type,[['tangent','Tangent to circle'],['tangentLine','Tangent to line'],['point','Through point'],['centerCircle','Center on circle'],['centerLine','Center on line (two points)'],['radius','Radius']],type=>{config.constraints[i]={type,mode:'external',value:60};config.solution=null;});
                 if(q.type==='radius')number(box,'Radius',q.value,value=>{q.value=value;config.solution=null;});
                 if(q.type==='tangent')menu(box,'Tangency '+(i+1),q.mode||'external',[['external','External'],['internal','Internal']],value=>{q.mode=value;config.solution=null;});
             });
